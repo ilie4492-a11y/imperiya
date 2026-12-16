@@ -180,10 +180,10 @@ function renderTab(tab) {
         <span class="price">€1 500</span>
       </div>
       <button class="primary" onclick="hire()"
-        ${state.staff > 1 || state.cash < 1500 ? 'disabled' : ''}>
+        ${state.staff >= 10 || state.cash < 1500 ? 'disabled' : ''}>
         Нанять сотрудника · €1 500
       </button>
-      <p class="muted">В прототипе доступен один дополнительный сотрудник.</p>
+      <p class="muted">Максимум 10 сотрудников в центральном офисе.</p>
     `;
   }
 
@@ -419,11 +419,11 @@ function hireBranchStaff(id) {
   render();
 }
 function hire() {
-  if (state.staff > 1 || state.cash < 1500) return;
+  if (state.staff >= 10 || state.cash < 1500) return;
 
   state.cash -= 1500;
   state.staff++;
-  note('Нанят младший разработчик. Ежедневная зарплата €350.');
+  note(`Нанят младший разработчик. Всего сотрудников: ${state.staff}. Зарплата €350 в день.`);
   save();
 }
 
