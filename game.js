@@ -272,7 +272,28 @@ function accept(id) {
   note(`Принят контракт «${contract.name}». Расходы: ${euro(contract.cost)}.`);
   save();
 }
+function hireBranchStaff(id) {
+  const branch = state.branches.find(b => b.id === id);
 
+  if (!branch) return;
+
+  if ((branch.staff || 0) >= 10) {
+    alert('Максимум 10 сотрудников!');
+    return;
+  }
+
+  if (state.cash < 500) {
+    alert('Недостаточно денег!');
+    return;
+  }
+
+  state.cash -= 500;
+  branch.staff = (branch.staff || 0) + 1;
+
+  note('В филиал нанят сотрудник. Зарплата €100 в день.');
+  save();
+  render();
+}
 function hire() {
   if (state.staff > 1 || state.cash < 1500) return;
 
