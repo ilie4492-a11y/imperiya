@@ -391,7 +391,8 @@ function nextDay() {
     day: state.day,
     income: branchIncome,
     expenses: expenses,
-    profit: branchIncome - expenses
+    profit: branchIncome - expenses,
+balance: state.cash
   });
 
   const finished = [];
@@ -412,7 +413,8 @@ function nextDay() {
         day: state.day,
         income: contract.pay,
         expenses: 0,
-        profit: contract.pay
+        profit: contract.pay,
+balance: state.cash
       });
     state.rep = Math.min(100, state.rep + contract.rep);
     state.completed.push(contract.id);
