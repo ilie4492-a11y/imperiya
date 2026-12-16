@@ -1,15 +1,325 @@
-const initialState={day:1,cash:10000,rep:10,staff:1,office:1,activeContracts:[],completed:[],hired:[],log:['Компания IMPERIYA TECHNOLOGIES основана.']};
-let state;try{state={...initialState,...JSON.parse(localStorage.getItem('imperiya-save')||'{}')}}catch{state={...initialState}}
-const $=id=>document.getElementById(id);const euro=n=>'€'+Math.round(n).toLocaleString('ru-RU');
-const contracts=[{id:'digital',name:'Digital Systems',desc:'Разработка системы управления для малого бизнеса.',pay:4500,cost:2000,days:5,rep:5},{id:'commerce',name:'E-Commerce Platform',desc:'Создание интернет-магазина для регионального продавца.',pay:6200,cost:2900,days:7,rep:7},{id:'analytics',name:'Business Analytics',desc:'Панель аналитики продаж и клиентского спроса.',pay:3300,cost:1200,days:3,rep:4}];
-function save(){localStorage.setItem('imperiya-save',JSON.stringify(state));render()}
-function note(s){state.log.unshift(`День ${state.day}: ${s}`);state.log=state.log.slice(0,8)}
-function render(){ $('day').textContent=state.day;$('cash').textContent=euro(state.cash);$('rep').textContent=state.rep;$('staff').textContent=state.staff;$('income').textContent=euro(state.activeContracts.reduce((a,c)=>a+c.pay/ c.days,0));$('log').innerHTML=state.log.map(x=>`<li>${x}</li>`).join('');renderTab(window.tab||'projects') }
-function renderTab(tab){window.tab=tab;document.querySelectorAll('.action').forEach(b=>b.classList.toggle('active',b.id===({projects:'projectsBtn',staff:'staffBtn',office:'officeBtn'}[tab])));let el=$('content');if(tab==='projects'){let available=contracts.filter(c=>!state.activeContracts.some(a=>a.id===c.id)&&!state.completed.includes(c.id));el.innerHTML=`<div class="section-head"><h2>Доступные контракты</h2><span class="muted">${available.length} ПРЕДЛОЖЕНИЯ</span></div>`+(available.map(c=>`<div class="contract"><div class="contract-top"><div><h3>${c.name}</h3><p>${c.desc}</p></div><span class="tag">ТЕХНОЛОГИИ</span></div><div class="contract-meta"><span>Выплата <b>${euro(c.pay)}</b></span><span>Расходы <b>${euro(c.cost)}</b></span><span>Срок <b>${c.days} дн.</b></span></div><button class="primary" onclick="accept('${c.id}')" ${state.cash<c.cost?'disabled':''}>Принять контракт</button></div>`).join('')||'<p class="muted">Новых предложений пока нет. Завершите текущие проекты и вернитесь позже.</p>')+`<h2 style="margin:20px 0 8px">Активные проекты</h2>`+(state.activeContracts.map(c=>`<div class="rowline"><div><strong>${c.name}</strong><small>Осталось дней: ${c.left} · Выплата ${euro(c.pay)}</small></div><span class="tag">В РАБОТЕ</span></div>`).join('')||'<p class="muted">Пока нет активных проектов.</p>')}
-if(tab==='staff'){el.innerHTML=`<div class="rowline"><div><strong>Основатель</strong><small>Управление компанией · Зарплата не начисляется</small></div><span class="tag">ОСНОВАТЕЛЬ</span></div><div class="rowline"><div><strong>Младший разработчик</strong><small>Помогает выполнять технологические контракты. Зарплата €350 за день.</small></div><span class="price">€1 500</span></div><button class="primary" onclick="hire()" ${state.staff>1||state.cash<1500?'disabled':''}>Нанять сотрудника · €1 500</button><p class="muted">В прототипе доступен один дополнительный сотрудник.</p>`}
-if(tab==='office'){el.innerHTML=`<div class="office-box"><h3>${state.office===1?'Небольшой офис':'Современный офис'}</h3><p>Штаб-квартира компании в Амстердаме. Улучшение офиса повышает ежедневные расходы, но укрепляет репутацию.</p><div class="rowline"><div><strong>Уровень офиса</strong><small>Содержание: ${euro(state.office*100)} / день</small></div><span class="price">${state.office}/2</span></div><button class="primary" onclick="upgrade()" ${state.office===2||state.cash<4000?'disabled':''}>Улучшить офис · €4 000</button></div>`}}
-function accept(id){let c=contracts.find(x=>x.id===id);if(!c||state.cash<c.cost)return;state.cash-=c.cost;state.activeContracts.push({...c,left:c.days});note(`Принят контракт «${c.name}». Расходы: ${euro(c.cost)}.`);save()}
-function hire(){if(state.staff>1||state.cash<1500)return;state.cash-=1500;state.staff++;note('Нанят младший разработчик. Ежедневная зарплата €350.');save()}
-function upgrade(){if(state.office>1||state.cash<4000)return;state.cash-=4000;state.office=2;state.rep=Math.min(100,state.rep+3);note('Офис улучшен. Репутация выросла на 3 пункта.');save()}
-function nextDay(){state.day++;let wages=(state.staff-1)*350,officeCost=state.office*100;state.cash-=wages+officeCost;let finished=[];state.activeContracts.forEach(c=>{c.left--;if(c.left<=0)finished.push(c)});state.activeContracts=state.activeContracts.filter(c=>c.left>0);finished.forEach(c=>{state.cash+=c.pay;state.rep=Math.min(100,state.rep+c.rep);state.completed.push(c.id);note(`Контракт «${c.name}» завершён. Получено ${euro(c.pay)}.`)});note(`Начался новый день. Расходы на содержание: ${euro(wages+officeCost)}.`);if(state.cash<0)note('Внимание: отрицательный баланс. Новые контракты недоступны, пока финансы не восстановятся.');save()}
-$('projectsBtn').onclick=()=>renderTab('projects');$('staffBtn').onclick=()=>renderTab('staff');$('officeBtn').onclick=()=>renderTab('office');$('nextDay').onclick=nextDay;render();
+
+const initialState = {
+  day: 1,
+  cash: 10000,
+  rep: 10,
+  staff: 1,
+  office: 1,
+  activeContracts: [],
+  completed: [],
+  hired: [],
+  branches: [],
+  log: ['Компания IMPERIYA TECHNOLOGIES основана.']
+};
+
+let state;
+
+try {
+  const saved = JSON.parse(localStorage.getItem('imperiya-save') || '{}');
+  state = { ...initialState, ...saved };
+} catch {
+  state = { ...initialState };
+}
+
+if (!Array.isArray(state.branches)) state.branches = [];
+if (!Array.isArray(state.activeContracts)) state.activeContracts = [];
+if (!Array.isArray(state.completed)) state.completed = [];
+if (!Array.isArray(state.log)) state.log = [];
+
+const $ = id => document.getElementById(id);
+const euro = n => '€' + Math.round(n).toLocaleString('ru-RU');
+
+const contracts = [
+  {
+    id: 'digital',
+    name: 'Digital Systems',
+    desc: 'Разработка системы управления для малого бизнеса.',
+    pay: 4500, cost: 2000, days: 5, rep: 5
+  },
+  {
+    id: 'commerce',
+    name: 'E-Commerce Platform',
+    desc: 'Создание интернет-магазина для регионального продавца.',
+    pay: 6200, cost: 2900, days: 7, rep: 7
+  },
+  {
+    id: 'analytics',
+    name: 'Business Analytics',
+    desc: 'Панель аналитики продаж и клиентского спроса.',
+    pay: 3300, cost: 1200, days: 3, rep: 4
+  }
+];
+
+const cities = [
+  { id: 'rotterdam', name: 'Роттердам', country: 'Нидерланды', cost: 3000, income: 450, expense: 150 },
+  { id: 'berlin', name: 'Берлин', country: 'Германия', cost: 5000, income: 700, expense: 250 },
+  { id: 'paris', name: 'Париж', country: 'Франция', cost: 7000, income: 950, expense: 350 },
+  { id: 'london', name: 'Лондон', country: 'Великобритания', cost: 9000, income: 1200, expense: 450 }
+];
+
+function save() {
+  localStorage.setItem('imperiya-save', JSON.stringify(state));
+  render();
+}
+
+function note(message) {
+  state.log.unshift(`День ${state.day}: ${message}`);
+  state.log = state.log.slice(0, 8);
+}
+
+function dailyBranchIncome() {
+  return state.branches.reduce((sum, branch) => sum + branch.income, 0);
+}
+
+function dailyExpenses() {
+  return (state.staff - 1) * 350 +
+    state.office * 100 +
+    state.branches.reduce((sum, branch) => sum + branch.expense, 0);
+}
+
+function render() {
+  $('day').textContent = state.day;
+  $('cash').textContent = euro(state.cash);
+  $('rep').textContent = state.rep;
+  $('staff').textContent = state.staff;
+
+  const contractIncome = state.activeContracts.reduce(
+    (sum, contract) => sum + contract.pay / contract.days, 0
+  );
+
+  $('income').textContent = euro(contractIncome + dailyBranchIncome());
+
+  $('log').innerHTML = state.log
+    .map(message => `<li>${message}</li>`)
+    .join('');
+
+  renderTab(window.tab || 'projects');
+}
+
+function renderTab(tab) {
+  window.tab = tab;
+
+  document.querySelectorAll('.action').forEach(button => {
+    button.classList.toggle(
+      'active',
+      button.id === ({
+        projects: 'projectsBtn',
+        staff: 'staffBtn',
+        office: 'officeBtn'
+      }[tab])
+    );
+  });
+
+  const el = $('content');
+
+  if (tab === 'projects') {
+    const available = contracts.filter(contract =>
+      !state.activeContracts.some(active => active.id === contract.id) &&
+      !state.completed.includes(contract.id)
+    );
+
+    el.innerHTML =
+      `<div class="section-head">
+        <h2>Доступные контракты</h2>
+        <span class="muted">${available.length} ПРЕДЛОЖЕНИЯ</span>
+      </div>` +
+      (available.map(contract => `
+        <div class="contract">
+          <div class="contract-top">
+            <div>
+              <h3>${contract.name}</h3>
+              <p>${contract.desc}</p>
+            </div>
+            <span class="tag">ТЕХНОЛОГИИ</span>
+          </div>
+          <div class="contract-meta">
+            <span>Выплата <b>${euro(contract.pay)}</b></span>
+            <span>Расходы <b>${euro(contract.cost)}</b></span>
+            <span>Срок <b>${contract.days} дн.</b></span>
+          </div>
+          <button class="primary" onclick="accept('${contract.id}')"
+            ${state.cash < contract.cost ? 'disabled' : ''}>
+            Принять контракт
+          </button>
+        </div>
+      `).join('') || '<p class="muted">Новых предложений пока нет.</p>') +
+      `<h2 style="margin:20px 0 8px">Активные проекты</h2>` +
+      (state.activeContracts.map(contract => `
+        <div class="rowline">
+          <div>
+            <strong>${contract.name}</strong>
+            <small>Осталось дней: ${contract.left} · Выплата ${euro(contract.pay)}</small>
+          </div>
+          <span class="tag">В РАБОТЕ</span>
+        </div>
+      `).join('') || '<p class="muted">Пока нет активных проектов.</p>');
+  }
+
+  if (tab === 'staff') {
+    el.innerHTML = `
+      <div class="rowline">
+        <div>
+          <strong>Основатель</strong>
+          <small>Управление компанией · Зарплата не начисляется</small>
+        </div>
+        <span class="tag">ОСНОВАТЕЛЬ</span>
+      </div>
+      <div class="rowline">
+        <div>
+          <strong>Младший разработчик</strong>
+          <small>Зарплата €350 за день.</small>
+        </div>
+        <span class="price">€1 500</span>
+      </div>
+      <button class="primary" onclick="hire()"
+        ${state.staff > 1 || state.cash < 1500 ? 'disabled' : ''}>
+        Нанять сотрудника · €1 500
+      </button>
+      <p class="muted">В прототипе доступен один дополнительный сотрудник.</p>
+    `;
+  }
+
+  if (tab === 'office') {
+    el.innerHTML = `
+      <div class="office-box">
+        <h3>${state.office === 1 ? 'Небольшой офис' : 'Современный офис'}</h3>
+        <p>Штаб-квартира компании в Амстердаме.</p>
+        <div class="rowline">
+          <div>
+            <strong>Уровень офиса</strong>
+            <small>Содержание: ${euro(state.office * 100)} / день</small>
+          </div>
+          <span class="price">${state.office}/2</span>
+        </div>
+        <button class="primary" onclick="upgrade()"
+          ${state.office === 2 || state.cash < 4000 ? 'disabled' : ''}>
+          Улучшить офис · €4 000
+        </button>
+      </div>
+
+      <h2 style="margin:22px 0 8px">Международные филиалы</h2>
+      <p class="muted">Открывай представительства IMPERIYA в других странах.</p>
+
+      ${cities.map(city => {
+        const owned = state.branches.some(branch => branch.id === city.id);
+        return `
+          <div class="contract">
+            <div class="contract-top">
+              <div>
+                <h3>${city.name}</h3>
+                <p>${city.country}</p>
+              </div>
+              <span class="tag">${owned ? 'ОТКРЫТ' : 'ДОСТУПЕН'}</span>
+            </div>
+            <div class="contract-meta">
+              <span>Покупка <b>${euro(city.cost)}</b></span>
+              <span>Доход <b>${euro(city.income)}/день</b></span>
+              <span>Расходы <b>${euro(city.expense)}/день</b></span>
+            </div>
+            ${owned
+              ? '<button class="primary" disabled>Филиал открыт</button>'
+              : `<button class="primary" onclick="buyBranch('${city.id}')"
+                  ${state.cash < city.cost ? 'disabled' : ''}>
+                  Открыть филиал
+                </button>`
+            }
+          </div>
+        `;
+      }).join('')}
+
+      <div class="rowline">
+        <div>
+          <strong>Доход филиалов</strong>
+          <small>За один игровой день</small>
+        </div>
+        <span class="price">${euro(dailyBranchIncome())}</span>
+      </div>
+    `;
+  }
+}
+
+function accept(id) {
+  const contract = contracts.find(item => item.id === id);
+  if (!contract || state.cash < contract.cost) return;
+
+  state.cash -= contract.cost;
+  state.activeContracts.push({ ...contract, left: contract.days });
+  note(`Принят контракт «${contract.name}». Расходы: ${euro(contract.cost)}.`);
+  save();
+}
+
+function hire() {
+  if (state.staff > 1 || state.cash < 1500) return;
+
+  state.cash -= 1500;
+  state.staff++;
+  note('Нанят младший разработчик. Ежедневная зарплата €350.');
+  save();
+}
+
+function upgrade() {
+  if (state.office > 1 || state.cash < 4000) return;
+
+  state.cash -= 4000;
+  state.office = 2;
+  state.rep = Math.min(100, state.rep + 3);
+  note('Офис улучшен. Репутация выросла на 3 пункта.');
+  save();
+}
+
+function buyBranch(id) {
+  const city = cities.find(item => item.id === id);
+  if (!city || state.cash < city.cost) return;
+  if (state.branches.some(branch => branch.id === id)) return;
+
+  state.cash -= city.cost;
+  state.branches.push({ ...city });
+  state.rep = Math.min(100, state.rep + 2);
+
+  note(`Открыт филиал в городе ${city.name}.`);
+  save();
+}
+
+function nextDay() {
+  state.day++;
+
+  const expenses = dailyExpenses();
+  const branchIncome = dailyBranchIncome();
+
+  state.cash += branchIncome - expenses;
+
+  const finished = [];
+
+  state.activeContracts.forEach(contract => {
+    contract.left--;
+    if (contract.left <= 0) finished.push(contract);
+  });
+
+  state.activeContracts = state.activeContracts.filter(
+    contract => contract.left > 0
+  );
+
+  finished.forEach(contract => {
+    state.cash += contract.pay;
+    state.rep = Math.min(100, state.rep + contract.rep);
+    state.completed.push(contract.id);
+    note(`Контракт «${contract.name}» завершён. Получено ${euro(contract.pay)}.`);
+  });
+
+  note(
+    `Доход филиалов: ${euro(branchIncome)}. Ежедневные расходы: ${euro(expenses)}.`
+  );
+
+  if (state.cash < 0) {
+    note('Внимание: отрицательный баланс. Следи за расходами компании.');
+  }
+
+  save();
+}
+
+$('projectsBtn').onclick = () => renderTab('projects');
+$('staffBtn').onclick = () => renderTab('staff');
+$('officeBtn').onclick = () => renderTab('office');
+$('nextDay').onclick = nextDay;
+
+render();
