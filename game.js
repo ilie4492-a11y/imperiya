@@ -26,7 +26,10 @@ if (!Array.isArray(state.branches)) state.branches = [];
 if (!Array.isArray(state.activeContracts)) state.activeContracts = [];
 if (!Array.isArray(state.completed)) state.completed = [];
 if (!Array.isArray(state.log)) state.log = [];
-if (!state.staffRoles || typeof state.staffRoles !== 'object') {
+if (!state.staffRoles || typeof state.staffRoles !== 'object' ||
+    ((state.staffRoles.developer || 0) +
+     (state.staffRoles.analyst || 0) +
+     (state.staffRoles.manager || 0) === 0 && state.staff > 1)) {
   state.staffRoles = {
     developer: Math.max(0, (state.staff || 1) - 1),
     analyst: 0,
