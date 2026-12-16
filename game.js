@@ -313,9 +313,79 @@ function renderTab(tab) {
     drawFinanceChart();
   }
 }
-  }
-}
+function drawFinanceChart() {
+  const canvas = document.getElementById('financeChart');
+  if (!canvas) return;
 
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
+
+  const history = state.financeHistory || [];
+  const daily = {};
+
+  history.forEach(item => {
+    daily[item.day] = item;
+  });
+
+  const data = Object.values(daily)
+    .slice(-10);
+
+  const width = canvas.clientWidth;
+  const height = 220;
+  const ratio = window.devicePixelRatio || 1;
+
+  canvas.width = width * ratio;
+  canvas.height = height * ratio;
+  ctx.scale(ratio, ratio);
+
+  ctx.clearRect(0, 0, width, height);
+
+  if (data.length < 2) {
+    ctx.fillStyle = '#888';
+    ctx.font = '14px Arial';
+    ctx.fillText('Нужно минимум 2 игровых дня', 10, 40);
+    return;
+  }
+
+  const values = data.flatMap(item => [
+    item.balance || 0,
+    item.profit || 0
+  ]);
+
+  const min = Math.min(0, ...values);
+  const max = Math.max(1, ...values);
+  const range = max - min;
+
+  const x = i => 35 + i * (width - 50) / (data.length - 1);
+  const y = value => height - 25 -
+    ((value - min) / range) * (height - 50);
+
+  function drawLine(key, color) {
+    ctx.beginPath();
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 3;
+
+    data.forEach((item, i) => {
+      const px = x(i);
+      const py = y(item[key] || 0);
+
+      if (i === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    });
+
+    ctx.stroke();
+  }
+
+  drawLine('balance', '#36a2eb');
+  drawLine('profit', '#2ecc71');
+
+  ctx.fillStyle = '#888';
+  ctx.font = '11px Arial';
+
+  data.forEach((item, i) => {
+    ctx.fillText('Д' + item.day, x(i) - 8, height - 5);
+  });
+}
 function accept(id) {
   const contract = contracts.find(item => item.id === id);
   if (!contract || state.cash < contract.cost) return;
