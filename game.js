@@ -181,6 +181,12 @@ function renderTab(tab) {
 
   if (tab === 'office') {
     el.innerHTML = `
+<h2>Инвестиции в IMPERIYA</h2>
+<p class="muted">Пополнение капитала компании</p>
+<button class="primary" onclick="invest(10000)">+ €10 000</button>
+<button class="primary" onclick="invest(50000)">+ €50 000</button>
+<button class="primary" onclick="invest(100000)">+ €100 000</button>
+
       <div class="office-box">
         <h3>${state.office === 1 ? 'Небольшой офис' : 'Современный офис'}</h3>
         <p>Штаб-квартира компании в Амстердаме.</p>
@@ -280,6 +286,16 @@ function buyBranch(id) {
   save();
 }
 
+
+function invest(amount) {
+  const allowed = [10000, 50000, 100000];
+
+  if (!allowed.includes(amount)) return;
+
+  state.cash += amount;
+  note(`Инвестиции в компанию: ${euro(amount)}.`);
+  save();
+}
 function nextDay() {
   state.day++;
 
