@@ -289,6 +289,13 @@ function renderTab(tab) {
         )}</span>
       </div>
             <h2 style="margin:22px 0 8px">История финансов</h2>
+           <div class="office-box">
+  <h3>Развитие компании · 10 дней</h3>
+  <canvas id="financeChart"
+    style="width:100%;height:220px;display:block;">
+  </canvas>
+  <p class="muted">Баланс компании и чистая прибыль</p>
+</div> 
 
       ${(state.financeHistory || []).slice(-10).reverse().map(item => `
                 <div class="rowline">
