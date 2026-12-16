@@ -13,6 +13,15 @@ This document is a planning baseline. It does not claim that multiplayer service
 - Companies, staff, branches, contracts, cash and finance history are currently local to one browser.
 - There are no player accounts, authoritative game server, shared database, matchmaking or live multiplayer yet.
 
+## Authentication decision
+
+The required sign-in methods are:
+- Email and password, including account recovery.
+- Sign in with Apple.
+- Sign in with Google.
+
+All three methods must resolve to one player profile and one company. Where a player links multiple sign-in methods, the backend must prevent duplicate companies and must verify ownership before linking identities. Authentication provider selection remains a separate technical decision; no provider credentials or live authentication have been configured yet.
+
 ## Target player experience
 
 1. A player creates an account and chooses a company name.
