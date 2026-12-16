@@ -309,7 +309,8 @@ function renderTab(tab) {
           </span>
         </div>
       `).join('')}
-       `;   
+
+    `;
     drawFinanceChart();
   }
 }
