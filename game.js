@@ -251,6 +251,7 @@ function renderTab(tab) {
           </div>
         `;
       }).join('')}
+      
 
       <div class="rowline">
         <div>
@@ -308,7 +309,10 @@ function renderTab(tab) {
           </span>
         </div>
       `).join('')}
-    `;
+    `;    `;
+    drawFinanceChart();
+  }
+}
   }
 }
 
