@@ -293,6 +293,7 @@ function renderTab(tab) {
       ${(state.financeHistory || []).slice(-10).reverse().map(item => `
                 <div class="rowline">
           <strong>День ${item.day}</strong>
+          <small>Баланс: ${euro(item.balance ?? 0)}</small>
           <span class="price">
             Доход: ${euro(item.income)} ·
             Расходы: ${euro(item.expenses)} ·
