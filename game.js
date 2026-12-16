@@ -258,7 +258,8 @@ function renderTab(tab) {
           <small>За один игровой день</small>
         </div>
         <span class="price">${euro(dailyBranchIncome())}</span>
-      </div>      <h2 style="margin:22px 0 8px">Финансы компании</h2>
+      </div>   
+      <h2 style="margin:22px 0 8px">Финансы компании</h2>
 
       <div class="rowline">
         <strong>Текущий баланс</strong>
