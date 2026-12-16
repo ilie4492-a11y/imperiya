@@ -288,6 +288,18 @@ function renderTab(tab) {
           ) + dailyBranchIncome() - dailyExpenses()
         )}</span>
       </div>
+            <h2 style="margin:22px 0 8px">История финансов</h2>
+
+      ${(state.financeHistory || []).slice(-10).reverse().map(item => `
+                <div class="rowline">
+          <strong>День ${item.day}</strong>
+          <span class="price">
+            Доход: ${euro(item.income)} ·
+            Расходы: ${euro(item.expenses)} ·
+            Прибыль: ${euro(item.profit)}
+          </span>
+        </div>
+      `).join('')}
     `;
   }
 }
@@ -372,6 +384,14 @@ function nextDay() {
   const branchIncome = dailyBranchIncome();
 
   state.cash += branchIncome - expenses;
+    if (!state.financeHistory) state.financeHistory = [];
+
+  state.financeHistory.push({
+    day: state.day,
+    income: branchIncome,
+    expenses: expenses,
+    profit: branchIncome - expenses
+  });
 
   const finished = [];
 
@@ -386,6 +406,13 @@ function nextDay() {
 
   finished.forEach(contract => {
     state.cash += contract.pay;
+      if (!state.financeHistory) state.financeHistory = [];
+      state.financeHistory.push({
+        day: state.day,
+        income: contract.pay,
+        expenses: 0,
+        profit: contract.pay
+      });
     state.rep = Math.min(100, state.rep + contract.rep);
     state.completed.push(contract.id);
     note(`Контракт «${contract.name}» завершён. Получено ${euro(contract.pay)}.`);
