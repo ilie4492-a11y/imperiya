@@ -258,6 +258,34 @@ function renderTab(tab) {
           <small>За один игровой день</small>
         </div>
         <span class="price">${euro(dailyBranchIncome())}</span>
+      </div>      <h2 style="margin:22px 0 8px">Финансы компании</h2>
+
+      <div class="rowline">
+        <strong>Текущий баланс</strong>
+        <span class="price">${euro(state.cash)}</span>
+      </div>
+
+      <div class="rowline">
+        <strong>Доход контрактов и филиалов</strong>
+        <span class="price">${euro(
+          state.activeContracts.reduce(
+            (sum, contract) => sum + contract.pay / contract.days, 0
+          ) + dailyBranchIncome()
+        )}</span>
+      </div>
+
+      <div class="rowline">
+        <strong>Расходы компании</strong>
+        <span class="price">${euro(dailyExpenses())}</span>
+      </div>
+
+      <div class="rowline">
+        <strong>Чистая прибыль за день</strong>
+        <span class="price">${euro(
+          state.activeContracts.reduce(
+            (sum, contract) => sum + contract.pay / contract.days, 0
+          ) + dailyBranchIncome() - dailyExpenses()
+        )}</span>
       </div>
     `;
   }
