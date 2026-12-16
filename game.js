@@ -67,14 +67,22 @@ function note(message) {
   state.log = state.log.slice(0, 8);
 }
 
+
 function dailyBranchIncome() {
-  return state.branches.reduce((sum, branch) => sum + branch.income, 0);
+  return state.branches.reduce(
+    (sum, branch) => sum + branch.income + (branch.staff || 0) * 200,
+    0
+  );
 }
+
 
 function dailyExpenses() {
   return (state.staff - 1) * 350 +
     state.office * 100 +
-    state.branches.reduce((sum, branch) => sum + branch.expense, 0);
+    state.branches.reduce(
+  (sum, branch) => sum + branch.expense + (branch.staff || 0) * 100,
+  0
+)
 }
 
 function render() {
