@@ -272,7 +272,7 @@ function accept(id) {
   note(`Принят контракт «${contract.name}». Расходы: ${euro(contract.cost)}.`);
   save();
 }
-function hireBranchStaff(id) {alert('Функция найма запущена!');
+function hireBranchStaff(id) {
   const branch = state.branches.find(b => b.id === id);
 
   if (!branch) return;
