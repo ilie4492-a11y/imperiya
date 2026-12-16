@@ -73,6 +73,72 @@ const cities = [
   { id: 'london', name: 'Лондон', country: 'Великобритания', cost: 9000, income: 1200, expense: 450 }
 ];
 
+function exportSave() {
+  const backup = {
+    app: 'IMPERIYA',
+    version: 1,
+    exportedAt: new Date().toISOString(),
+    state: state
+  };
+  const blob = new Blob(
+    [JSON.stringify(backup, null, 2)],
+    { type: 'application/json' }
+  );
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = 'IMPERIYA-save-' +
+    new Date().toISOString().slice(0, 10) + '.json';
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  URL.revokeObjectURL(url);
+}
+
+async function importSaveFile(input) {
+  const file = input.files && input.files[0];
+  if (!file) return;
+
+  try {
+    const backup = JSON.parse(await file.text());
+    const imported = backup && backup.state ? backup.state : backup;
+
+    if (!imported || typeof imported !== 'object' ||
+        !Number.isFinite(Number(imported.day)) ||
+        !Number.isFinite(Number(imported.cash)) ||
+        !Array.isArray(imported.activeContracts) ||
+        !Array.isArray(imported.branches)) {
+      throw new Error('Файл не похож на сохранение ИМПЕРИЯ.');
+    }
+
+    if (!confirm('Восстановить это сохранение? Текущий прогресс на этом устройстве будет заменён.')) {
+      input.value = '';
+      return;
+    }
+
+    state = { ...initialState, ...imported };
+    if (!state.staffRoles || typeof state.staffRoles !== 'object') {
+      state.staffRoles = {
+        developer: Math.max(0, (state.staff || 1) - 1),
+        analyst: 0,
+        manager: 0
+      };
+    }
+    state.staffRoles.developer = Math.max(0, Number(state.staffRoles.developer) || 0);
+    state.staffRoles.analyst = Math.max(0, Number(state.staffRoles.analyst) || 0);
+    state.staffRoles.manager = Math.max(0, Number(state.staffRoles.manager) || 0);
+    state.staff = 1 + state.staffRoles.developer +
+      state.staffRoles.analyst + state.staffRoles.manager;
+
+    save();
+    alert('Сохранение ИМПЕРИЯ успешно восстановлено.');
+  } catch (error) {
+    alert(error.message || 'Не удалось прочитать файл сохранения.');
+  }
+
+  input.value = '';
+}
+
 function save() {
   localStorage.setItem('imperiya-save', JSON.stringify(state));
   render();
@@ -322,7 +388,17 @@ function renderTab(tab) {
           ) + dailyBranchIncome() - dailyExpenses()
         )}</span>
       </div>
-            <h2 style="margin:22px 0 8px">История финансов</h2>
+            <div class="office-box">
+        <h3>Резервная копия игры</h3>
+        <p class="muted">Сохрани прогресс компании в файл и восстанови его при необходимости.</p>
+        <button class="primary" onclick="exportSave()">Скачать резервную копию</button>
+        <button class="primary" onclick="document.getElementById('saveFileInput').click()">Восстановить сохранение</button>
+        <input id="saveFileInput" type="file" accept=".json,application/json"
+          style="display:none" onchange="importSaveFile(this)">
+        <p class="muted">Файл содержит баланс, сотрудников, филиалы, контракты и финансовую историю.</p>
+      </div>
+
+      <h2 style="margin:22px 0 8px">История финансов</h2>
            <div class="office-box">
   <h3>Развитие компании · 10 дней</h3>
   <canvas id="financeChart"
