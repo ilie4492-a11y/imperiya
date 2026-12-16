@@ -231,11 +231,22 @@ function renderTab(tab) {
               <span>Расходы <b>${euro(city.expense)}/день</b></span>
             </div>
             ${owned
-              ? '<button class="primary" disabled>Филиал открыт</button>'
-              : `<button class="primary" onclick="buyBranch('${city.id}')"
-                  ${state.cash < city.cost ? 'disabled' : ''}>
-                  Открыть филиал
-                </button>`
+  ? `<p>Сотрудники: ${(state.branches.find(branch => branch.id === city.id).staff || 0)}/10</p>
+     <button class="primary"
+       onclick="hireBranchStaff('${city.id}')"
+       ${(state.branches.find(branch => branch.id === city.id).staff || 0) >= 10 || state.cash < 500 ? 'disabled' : ''}>
+       Нанять сотрудника · €500
+     </button>`
+  : `<button class="primary" onclick="buyBranch('${city.id}')"
+      ${state.cash < city.cost ? 'disabled' : ''}>
+      Открыть филиал
+    </button>`
+}
+              
+              
+                  
+      
+        
             }
           </div>
         `;
