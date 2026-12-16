@@ -4,6 +4,7 @@ const initialState = {
   cash: 10000,
   rep: 10,
   staff: 1,
+  staffRoles: { developer: 0, analyst: 0, manager: 0 },
   office: 1,
   activeContracts: [],
   completed: [],
@@ -25,6 +26,21 @@ if (!Array.isArray(state.branches)) state.branches = [];
 if (!Array.isArray(state.activeContracts)) state.activeContracts = [];
 if (!Array.isArray(state.completed)) state.completed = [];
 if (!Array.isArray(state.log)) state.log = [];
+if (!state.staffRoles || typeof state.staffRoles !== 'object' ||
+    ((state.staffRoles.developer || 0) +
+     (state.staffRoles.analyst || 0) +
+     (state.staffRoles.manager || 0) === 0 && state.staff > 1)) {
+  state.staffRoles = {
+    developer: Math.max(0, (state.staff || 1) - 1),
+    analyst: 0,
+    manager: 0
+  };
+}
+state.staffRoles.developer = Math.max(0, Number(state.staffRoles.developer) || 0);
+state.staffRoles.analyst = Math.max(0, Number(state.staffRoles.analyst) || 0);
+state.staffRoles.manager = Math.max(0, Number(state.staffRoles.manager) || 0);
+state.staff = 1 + state.staffRoles.developer +
+  state.staffRoles.analyst + state.staffRoles.manager;
 
 const $ = id => document.getElementById(id);
 const euro = n => '€' + Math.round(n).toLocaleString('ru-RU');
@@ -77,8 +93,11 @@ function dailyBranchIncome() {
 
 
 function dailyExpenses() {
-  return (state.staff - 1) * 350 +
-    state.office * 100 +
+  const roleCosts = state.staffRoles.developer * 350 +
+    state.staffRoles.analyst * 300 +
+    state.staffRoles.manager * 450;
+
+  return roleCosts + state.office * 100 +
     state.branches.reduce(
   (sum, branch) => sum + branch.expense + (branch.staff || 0) * 100,
   0
@@ -156,7 +175,7 @@ function renderTab(tab) {
         <div class="rowline">
           <div>
             <strong>${contract.name}</strong>
-            <small>Осталось дней: ${contract.left} · Выплата ${euro(contract.pay)}</small>
+            <small>Осталось дней: ${Math.max(0, Math.ceil(contract.left))} · Выплата ${euro(contract.pay)}</small>
           </div>
           <span class="tag">В РАБОТЕ</span>
         </div>
@@ -164,26 +183,40 @@ function renderTab(tab) {
   }
 
   if (tab === 'staff') {
+    const roles = [
+      { id: 'developer', name: 'Разработчик', desc: 'Ускоряет выполнение контрактов', cost: 1500, salary: 350, power: 5 },
+      { id: 'analyst', name: 'Бизнес-аналитик', desc: 'Повышает эффективность проектов', cost: 1800, salary: 300, power: 4 },
+      { id: 'manager', name: 'Менеджер проектов', desc: 'Улучшает организацию работы', cost: 2500, salary: 450, power: 3 }
+    ];
+    const productivity = roles.reduce((sum, role) =>
+      sum + state.staffRoles[role.id] * role.power, 0);
     el.innerHTML = `
       <div class="rowline">
         <div>
           <strong>Основатель</strong>
-          <small>Управление компанией · Зарплата не начисляется</small>
+          <small>Управление компанией · Без зарплаты</small>
         </div>
         <span class="tag">ОСНОВАТЕЛЬ</span>
       </div>
-      <div class="rowline">
-        <div>
-          <strong>Младший разработчик</strong>
-          <small>Зарплата €350 за день.</small>
-        </div>
-        <span class="price">€1 500</span>
+      <div class="office-box">
+        <h3>Команда центрального офиса</h3>
+        <p>Сотрудников: ${state.staff - 1}/9 · Производительность: +${productivity}%</p>
+        <p class="muted">Чем сильнее команда, тем быстрее выполняются контракты.</p>
+        ${roles.map(role => `
+          <div class="rowline">
+            <div>
+              <strong>${role.name} · ${state.staffRoles[role.id]}</strong>
+              <small>${role.desc} · Зарплата ${euro(role.salary)}/день</small>
+            </div>
+            <span class="price">${euro(role.cost)}</span>
+          </div>
+          <button class="primary" onclick="hireRole('${role.id}')"
+            ${state.staff >= 10 || state.cash < role.cost ? 'disabled' : ''}>
+            Нанять · ${euro(role.cost)}
+          </button>
+        `).join('')}
       </div>
-      <button class="primary" onclick="hire()"
-        ${state.staff > 1 || state.cash < 1500 ? 'disabled' : ''}>
-        Нанять сотрудника · €1 500
-      </button>
-      <p class="muted">В прототипе доступен один дополнительный сотрудник.</p>
+      <p class="muted">Максимум 9 сотрудников плюс основатель.</p>
     `;
   }
 
@@ -418,13 +451,24 @@ function hireBranchStaff(id) {
   save();
   render();
 }
-function hire() {
-  if (state.staff > 1 || state.cash < 1500) return;
+function hireRole(roleId) {
+  const roles = {
+    developer: { name: 'Разработчик', cost: 1500, salary: 350 },
+    analyst: { name: 'Бизнес-аналитик', cost: 1800, salary: 300 },
+    manager: { name: 'Менеджер проектов', cost: 2500, salary: 450 }
+  };
+  const role = roles[roleId];
+  if (!role || state.staff >= 10 || state.cash < role.cost) return;
 
-  state.cash -= 1500;
+  state.cash -= role.cost;
+  state.staffRoles[roleId]++;
   state.staff++;
-  note('Нанят младший разработчик. Ежедневная зарплата €350.');
+  note(`Нанят сотрудник: ${role.name}. Зарплата ${euro(role.salary)} в день.`);
   save();
+}
+
+function hire() {
+  hireRole('developer');
 }
 
 function upgrade() {
@@ -479,8 +523,13 @@ balance: state.cash
 
   const finished = [];
 
+  const productivity = state.staffRoles.developer * 5 +
+    state.staffRoles.analyst * 4 +
+    state.staffRoles.manager * 3;
+  const workRate = 1 + productivity / 100;
+
   state.activeContracts.forEach(contract => {
-    contract.left--;
+    contract.left -= workRate;
     if (contract.left <= 0) finished.push(contract);
   });
 
